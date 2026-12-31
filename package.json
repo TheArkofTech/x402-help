@@ -1,0 +1,38 @@
+{
+  "name": "x402-help",
+  "version": "1.0.0",
+  "description": "Standalone zero-dependency CLI and library for auditing x402 v2 PAYMENT-REQUIRED headers, CAIP-2 dual-chain offers, 8,190-byte limits, and rendering local SVG compliance badges.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://x402.help",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TheArkofTech/x402-help.git"
+  },
+  "bin": {
+    "x402-help": "./bin/x402-help.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./auditor": "./src/auditor.mjs",
+    "./badge": "./src/badge.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "x402",
+    "x402-v2",
+    "http-402",
+    "compliance",
+    "linter",
+    "auditor",
+    "caip-2",
+    "bazaar",
+    "base",
+    "solana"
+  ]
+}
