@@ -12,7 +12,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/TheArkofTech/x402-help.git"
+    "url": "git+https://github.com/TheArkofTech/x402-help.git"
   },
   "files": [
     "bin/",
@@ -22,7 +22,7 @@
     "LICENSE"
   ],
   "bin": {
-    "x402-help": "./bin/x402-help.mjs"
+    "x402-help": "bin/x402-help.mjs"
   },
   "exports": {
     ".": "./src/index.mjs",
