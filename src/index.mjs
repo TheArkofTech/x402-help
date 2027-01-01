@@ -5,6 +5,7 @@ export {
   MAX_AUDIT_HEADER_BYTES,
   SOLANA_CAIP2,
   SOLANA_USDC_MINT,
+  SOLANA_USDT_MINT,
   UNDICI_MAX_HEADER_BYTES,
   auditEndpointUrl,
   auditPaymentRequiredHeader,

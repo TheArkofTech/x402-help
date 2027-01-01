@@ -13,6 +13,54 @@ export const BASE_CAIP2 = 'eip155:8453';
 export const BASE_USDC_ADDRESS = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
 export const SOLANA_CAIP2 = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
 export const SOLANA_USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+export const SOLANA_USDT_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
+
+const CANONICAL_6_DEC_STABLECOINS = Object.freeze({
+  [BASE_CAIP2]: new Set([
+    BASE_USDC_ADDRESS.toLowerCase(),
+    '0xfde4c96c8593536e31f229ea8f37b2ada2699bb2', // Base bridged USDT (6 decimals)
+  ]),
+  [SOLANA_CAIP2]: new Set([
+    SOLANA_USDC_MINT,
+    SOLANA_USDT_MINT,
+  ]),
+  'eip155:1': new Set([
+    '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', // Ethereum USDC (6 decimals)
+    '0xdac17f958d2ee523a2206206994597c13d831ec7', // Ethereum USDT (6 decimals)
+  ]),
+  'eip155:10': new Set([
+    '0x0b2c639c533813f4aa9d7837caf62653d097ff85', // Optimism USDC (6 decimals)
+    '0x94b008aa00579c1307b0ef2c499ad98a8ce58e58', // Optimism USDT (6 decimals)
+  ]),
+  'eip155:137': new Set([
+    '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359', // Polygon native USDC (6 decimals)
+    '0x2791bca1f2de4661ed88a30c99a7a9449aa84174', // Polygon USDC.e (6 decimals)
+    '0xc2132d05d31c914a87c6611c10748aeb04b58e8f', // Polygon USDT (6 decimals)
+  ]),
+  'eip155:42161': new Set([
+    '0xaf88d065e77c8cc2239327c5edb3a432268e5831', // Arbitrum native USDC (6 decimals)
+    '0xff970a61a04b1ca14834a4325de4533ebddb5cc8', // Arbitrum USDC.e (6 decimals)
+    '0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9', // Arbitrum USDT (6 decimals)
+  ]),
+  'eip155:43114': new Set([
+    '0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e', // Avalanche USDC (6 decimals)
+    '0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7', // Avalanche USDT (6 decimals)
+  ]),
+  'eip155:42220': new Set([
+    '0xceba9300f2b948710d2653dd7b07f33a8b32118c', // Celo USDC (6 decimals)
+    '0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e', // Celo USDT (6 decimals)
+  ]),
+  'eip155:84532': new Set([
+    '0x036cbd53842c5426634e7929541ec2318f3dcf7e', // Base Sepolia USDC (6 decimals)
+  ]),
+});
+
+function isCanonical6DecStablecoin(netId, asset) {
+  const allowed = CANONICAL_6_DEC_STABLECOINS[netId];
+  if (!allowed || !asset) return false;
+  const normalized = netId.startsWith('eip155:') ? asset.toLowerCase() : asset;
+  return allowed.has(normalized);
+}
 
 export const AIOHTTP_MAX_HEADER_BYTES = 8_190;
 export const UNDICI_MAX_HEADER_BYTES = 16_384;
@@ -231,9 +279,12 @@ export function auditPaymentRequiredHeader(
   const networks = accepts.map((a) => String(a?.network || ''));
   const hasBase = networks.includes(BASE_CAIP2);
   const hasSolana = networks.includes(SOLANA_CAIP2);
+  let hasBaseUsdcOffer = false;
+  let hasValidBaseUsdc = false;
+  let hasValidSolanaUsdc = false;
   const badOffers = [];
   const eip712Issues = [];
-  let maxAmountAtomic = 0;
+  let maxUsd6DecAtomic = 0;
   let maxTimeout = 0;
 
   for (const offer of accepts) {
@@ -242,31 +293,61 @@ export function auditPaymentRequiredHeader(
     const asset = String(offer?.asset || '');
     const hasLegacyField = offer?.amount === undefined && offer?.maxAmountRequired !== undefined;
     const amtNum = Number(offer?.amount ?? offer?.maxAmountRequired ?? '');
+    let offerBad = false;
 
-    if (Number.isFinite(amtNum)) maxAmountAtomic = Math.max(maxAmountAtomic, amtNum);
+    if (Number.isFinite(amtNum) && amtNum > 0 && isCanonical6DecStablecoin(netId, asset)) {
+      maxUsd6DecAtomic = Math.max(maxUsd6DecAtomic, amtNum);
+    }
     const timeout = Number(offer?.maxTimeoutSeconds || 0);
     if (Number.isFinite(timeout)) maxTimeout = Math.max(maxTimeout, timeout);
 
-    if (hasLegacyField) badOffers.push(`${netId}: uses legacy v1 maxAmountRequired instead of v2 amount`);
-    if (!offer?.scheme) badOffers.push(`${netId}: missing scheme`);
-    if (!Number.isFinite(amtNum) || amtNum <= 0) badOffers.push(`${netId}: invalid atomic amount`);
+    if (hasLegacyField) {
+      badOffers.push(`${netId}: uses legacy v1 maxAmountRequired instead of v2 amount`);
+      offerBad = true;
+    }
+    if (!offer?.scheme) {
+      badOffers.push(`${netId}: missing scheme`);
+      offerBad = true;
+    }
+    if (!Number.isFinite(amtNum) || amtNum <= 0) {
+      badOffers.push(`${netId}: invalid atomic amount`);
+      offerBad = true;
+    }
 
     if (netId === BASE_CAIP2) {
-      if (!EVM_ADDRESS_RE.test(payTo)) badOffers.push('Base payTo is not a valid 0x EVM address');
-      if (asset.toLowerCase() !== BASE_USDC_ADDRESS.toLowerCase()) {
-        badOffers.push('Base asset does not match canonical Base mainnet USDC');
+      if (!EVM_ADDRESS_RE.test(payTo)) {
+        badOffers.push('Base payTo is not a valid 0x EVM address');
+        offerBad = true;
       }
-      if (offer?.extra?.name && offer.extra.name !== 'USD Coin') {
-        eip712Issues.push(`Base mainnet USDC extra.name is "${offer.extra.name}" instead of "USD Coin" (causes invalid_exact_evm_payload_signature)`);
+      if (!EVM_ADDRESS_RE.test(asset)) {
+        badOffers.push('Base asset is not a valid 0x ERC-20 address');
+        offerBad = true;
       }
-      if (offer?.extra?.version && String(offer.extra.version) !== '2') {
-        eip712Issues.push(`Base mainnet USDC extra.version is "${offer.extra.version}" instead of "2"`);
+      if (asset.toLowerCase() === BASE_USDC_ADDRESS.toLowerCase()) {
+        hasBaseUsdcOffer = true;
+        if (!offerBad) hasValidBaseUsdc = true;
+        if (offer?.extra?.name && offer.extra.name !== 'USD Coin') {
+          eip712Issues.push(`Base mainnet USDC extra.name is "${offer.extra.name}" instead of "USD Coin" (causes invalid_exact_evm_payload_signature)`);
+        }
+        if (offer?.extra?.version && String(offer.extra.version) !== '2') {
+          eip712Issues.push(`Base mainnet USDC extra.version is "${offer.extra.version}" instead of "2"`);
+        }
       }
     } else if (netId === SOLANA_CAIP2) {
-      if (!SOLANA_BASE58_RE.test(payTo)) badOffers.push('Solana payTo is not a valid base58 public key');
-      if (asset !== SOLANA_USDC_MINT) badOffers.push('Solana asset does not match canonical Solana USDC mint');
+      if (!SOLANA_BASE58_RE.test(payTo)) {
+        badOffers.push('Solana payTo is not a valid base58 public key');
+        offerBad = true;
+      }
+      if (!SOLANA_BASE58_RE.test(asset)) {
+        badOffers.push('Solana asset is not a valid base58 SPL mint');
+        offerBad = true;
+      }
       if (offer?.extra?.feePayer && !SOLANA_BASE58_RE.test(String(offer.extra.feePayer))) {
         badOffers.push('Solana extra.feePayer is not a valid base58 public key');
+        offerBad = true;
+      }
+      if (asset === SOLANA_USDC_MINT && !offerBad) {
+        hasValidSolanaUsdc = true;
       }
     }
   }
@@ -274,31 +355,43 @@ export function auditPaymentRequiredHeader(
   if (badOffers.length > 0) {
     checks.push({ id: 'payment_rails', status: 'FAIL', detail: badOffers.join('; ') });
     fixes.push('Use CAIP-2 network IDs, v2 atomic amount strings, and valid payTo/asset values in accepts[].');
-  } else if (hasBase && hasSolana) {
+  } else if (hasValidBaseUsdc && hasValidSolanaUsdc) {
     checks.push({ id: 'payment_rails', status: 'PASS', detail: 'Dual-chain Base (eip155:8453) + Solana mainnet USDC rails verified.' });
-  } else if (hasBase) {
+  } else if (hasValidBaseUsdc) {
     checks.push({ id: 'payment_rails', status: 'PASS', detail: 'Base mainnet (eip155:8453) USDC rail verified.' });
+  } else if (hasValidSolanaUsdc) {
+    checks.push({ id: 'payment_rails', status: 'PASS', detail: 'Solana mainnet USDC rail verified.' });
+  } else if (hasBase || hasSolana) {
+    const missing = [];
+    if (hasBase) missing.push('Base mainnet (eip155:8453) has no canonical USDC offer');
+    if (hasSolana) missing.push('Solana mainnet has no canonical USDC offer');
+    checks.push({ id: 'payment_rails', status: 'FAIL', detail: missing.join('; ') });
+    fixes.push('Include at least one canonical USDC offer on Base (eip155:8453) or Solana mainnet alongside any additional ERC-20/SPL tokens.');
   } else {
-    checks.push({ id: 'payment_rails', status: 'WARN', detail: `Networks [${networks.join(', ')}] verified (Base eip155:8453 not present).` });
-    fixes.push('Consider adding Base mainnet (eip155:8453) USDC alongside other chains for widest buyer coverage.');
+    checks.push({ id: 'payment_rails', status: 'WARN', detail: `Networks [${networks.join(', ')}] verified (Base eip155:8453 or Solana mainnet USDC not present).` });
+    fixes.push('Consider adding Base mainnet (eip155:8453) or Solana mainnet USDC alongside other chains for widest buyer coverage.');
   }
 
   if (eip712Issues.length > 0) {
     checks.push({ id: 'eip712_domain_hygiene', status: 'FAIL', detail: eip712Issues.join('; ') });
     fixes.push('Set extra: { name: "USD Coin", version: "2" } for Base mainnet USDC (Sepolia uses "USDC").');
-  } else if (hasBase) {
+  } else if (hasBaseUsdcOffer) {
     checks.push({ id: 'eip712_domain_hygiene', status: 'PASS', detail: 'No Base mainnet EIP-712 domain mismatch detected.' });
   }
 
-  // 6. Timeout bounds & agent auto-approve band
-  const priceUsd = Number((maxAmountAtomic / 1e6).toFixed(6));
-  const priceOk = maxAmountAtomic > 0 && maxAmountAtomic <= 50_000;
+  // 6. Timeout bounds & agent auto-approve band (computed from canonical 6-decimal USDC/USDT offers only)
+  const hasUsd6DecPrice = maxUsd6DecAtomic > 0;
+  const priceUsd = hasUsd6DecPrice ? Number((maxUsd6DecAtomic / 1e6).toFixed(6)) : null;
+  const priceOk = hasUsd6DecPrice ? maxUsd6DecAtomic <= 50_000 : true;
   const timeoutOk = maxTimeout > 0 && maxTimeout <= 300;
   if (priceOk && timeoutOk) {
+    const priceDetail = hasUsd6DecPrice
+      ? `Offer $${priceUsd} (<= $0.05 auto-approve band)`
+      : 'Non-6-decimal asset pricing (skipped $0.05 USDC/USDT auto-approve band)';
     checks.push({
       id: 'agent_auto_approve_bounds',
       status: 'PASS',
-      detail: `Offer $${priceUsd} (<= $0.05 auto-approve band) and maxTimeoutSeconds=${maxTimeout} (<= 300s).`,
+      detail: `${priceDetail} and maxTimeoutSeconds=${maxTimeout} (<= 300s).`,
     });
   } else {
     const notes = [];

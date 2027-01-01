@@ -5,6 +5,7 @@ import {
   BASE_USDC_ADDRESS,
   SOLANA_CAIP2,
   SOLANA_USDC_MINT,
+  SOLANA_USDT_MINT,
   auditEndpointUrl,
   auditPaymentRequiredHeader,
   renderBadgeSvg,
@@ -117,4 +118,156 @@ test('renderBadgeSvg produces escaped Grade A SVG', () => {
   assert.match(svg, /^<svg /);
   assert.match(svg, /Grade A \(100\)/);
   assert.match(svg, /x402 v2/);
+});
+
+test('passes multi-asset Base USDC + cbBTC + WETH as Grade A (100)', () => {
+  const challenge = makeValidChallenge({
+    accepts: [
+      {
+        scheme: 'exact',
+        network: BASE_CAIP2,
+        amount: '10000',
+        asset: BASE_USDC_ADDRESS,
+        payTo: '0x66999517c519eDE00e6092ec066D1D8194023f22',
+        maxTimeoutSeconds: 300,
+        extra: { name: 'USD Coin', version: '2' },
+      },
+      {
+        scheme: 'exact',
+        network: BASE_CAIP2,
+        amount: '15',
+        asset: '0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf',
+        payTo: '0x66999517c519eDE00e6092ec066D1D8194023f22',
+        maxTimeoutSeconds: 300,
+        extra: { name: 'Coinbase Wrapped BTC', version: '2' },
+      },
+      {
+        scheme: 'exact',
+        network: BASE_CAIP2,
+        amount: '5000000000000',
+        asset: '0x4200000000000000000000000000000000000006',
+        payTo: '0x66999517c519eDE00e6092ec066D1D8194023f22',
+        maxTimeoutSeconds: 300,
+      },
+    ],
+  });
+  const res = auditPaymentRequiredHeader(challenge, {
+    httpStatus: 402,
+    targetUrl: 'https://api.example.com/v1/quote',
+  });
+  assert.equal(res.grade, 'A');
+  assert.equal(res.score, 100);
+  assert.equal(res.checks.find((c) => c.id === 'payment_rails')?.status, 'PASS');
+  assert.equal(res.checks.find((c) => c.id === 'eip712_domain_hygiene')?.status, 'PASS');
+  assert.equal(res.checks.find((c) => c.id === 'agent_auto_approve_bounds')?.status, 'PASS');
+  assert.equal(res.summary.priceUsd, 0.01);
+});
+
+test('passes multi-asset Solana USDC + USDT as Grade A (100)', () => {
+  const challenge = makeValidChallenge({
+    accepts: [
+      {
+        scheme: 'exact',
+        network: SOLANA_CAIP2,
+        amount: '10000',
+        asset: SOLANA_USDC_MINT,
+        payTo: 'GFJi5pZX5TDsSh8bZM2wo4WaCYabzZw16G17VqiSNGnh',
+        maxTimeoutSeconds: 300,
+        extra: { feePayer: '2wKupLR9q6wXYppw8Gr2NvWxKBUqm4PPJKkQfoxHDBg4' },
+      },
+      {
+        scheme: 'exact',
+        network: SOLANA_CAIP2,
+        amount: '10000',
+        asset: SOLANA_USDT_MINT,
+        payTo: 'GFJi5pZX5TDsSh8bZM2wo4WaCYabzZw16G17VqiSNGnh',
+        maxTimeoutSeconds: 300,
+        extra: { feePayer: '2wKupLR9q6wXYppw8Gr2NvWxKBUqm4PPJKkQfoxHDBg4' },
+      },
+    ],
+  });
+  const res = auditPaymentRequiredHeader(challenge, {
+    httpStatus: 402,
+    targetUrl: 'https://api.example.com/v1/quote',
+  });
+  assert.equal(res.grade, 'A');
+  assert.equal(res.score, 100);
+  assert.equal(res.checks.find((c) => c.id === 'payment_rails')?.status, 'PASS');
+  assert.equal(res.checks.find((c) => c.id === 'agent_auto_approve_bounds')?.status, 'PASS');
+  assert.equal(res.summary.priceUsd, 0.01);
+});
+
+test('ignores 18-decimal BSC token atomic amounts when computing priceUsd alongside Base USDC', () => {
+  const challenge = makeValidChallenge({
+    accepts: [
+      {
+        scheme: 'exact',
+        network: BASE_CAIP2,
+        amount: '10000',
+        asset: BASE_USDC_ADDRESS,
+        payTo: '0x66999517c519eDE00e6092ec066D1D8194023f22',
+        maxTimeoutSeconds: 300,
+        extra: { name: 'USD Coin', version: '2' },
+      },
+      {
+        scheme: 'exact',
+        network: 'eip155:56',
+        amount: '10000000000000000',
+        asset: '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d',
+        payTo: '0x66999517c519eDE00e6092ec066D1D8194023f22',
+        maxTimeoutSeconds: 300,
+      },
+    ],
+  });
+  const res = auditPaymentRequiredHeader(challenge, {
+    httpStatus: 402,
+    targetUrl: 'https://api.example.com/v1/quote',
+  });
+  assert.equal(res.grade, 'A');
+  assert.equal(res.score, 100);
+  assert.equal(res.summary.priceUsd, 0.01);
+  assert.equal(res.checks.find((c) => c.id === 'agent_auto_approve_bounds')?.status, 'PASS');
+  assert.equal(res.checks.find((c) => c.id === 'payment_rails')?.status, 'PASS');
+});
+
+test('still fails payment_rails when Base offers include zero canonical USDC or malformed payTo', () => {
+  const noUsdc = makeValidChallenge({
+    accepts: [
+      {
+        scheme: 'exact',
+        network: BASE_CAIP2,
+        amount: '15',
+        asset: '0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf',
+        payTo: '0x66999517c519eDE00e6092ec066D1D8194023f22',
+        maxTimeoutSeconds: 300,
+        extra: { name: 'Coinbase Wrapped BTC', version: '2' },
+      },
+    ],
+  });
+  const resNoUsdc = auditPaymentRequiredHeader(noUsdc, { httpStatus: 402 });
+  assert.equal(resNoUsdc.checks.find((c) => c.id === 'payment_rails')?.status, 'FAIL');
+
+  const badPayTo = makeValidChallenge({
+    accepts: [
+      {
+        scheme: 'exact',
+        network: BASE_CAIP2,
+        amount: '10000',
+        asset: BASE_USDC_ADDRESS,
+        payTo: '0x66999517c519eDE00e6092ec066D1D8194023f22',
+        maxTimeoutSeconds: 300,
+        extra: { name: 'USD Coin', version: '2' },
+      },
+      {
+        scheme: 'exact',
+        network: BASE_CAIP2,
+        amount: '15',
+        asset: '0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf',
+        payTo: 'not-an-evm-address',
+        maxTimeoutSeconds: 300,
+      },
+    ],
+  });
+  const resBadPayTo = auditPaymentRequiredHeader(badPayTo, { httpStatus: 402 });
+  assert.equal(resBadPayTo.checks.find((c) => c.id === 'payment_rails')?.status, 'FAIL');
 });
