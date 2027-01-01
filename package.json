@@ -1,6 +1,6 @@
 {
   "name": "x402-help",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Standalone zero-dependency CLI and library for auditing x402 v2 PAYMENT-REQUIRED headers, CAIP-2 dual-chain offers, 8,190-byte limits, and rendering local SVG compliance badges.",
   "type": "module",
   "license": "MIT",

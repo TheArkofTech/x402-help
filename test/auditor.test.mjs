@@ -271,3 +271,54 @@ test('still fails payment_rails when Base offers include zero canonical USDC or 
   const resBadPayTo = auditPaymentRequiredHeader(badPayTo, { httpStatus: 402 });
   assert.equal(resBadPayTo.checks.find((c) => c.id === 'payment_rails')?.status, 'FAIL');
 });
+
+test('notes partial pricing cue when mixing a 6-decimal project token with Solana USDC (Issue #1)', () => {
+  const mixed = makeValidChallenge({
+    accepts: [
+      {
+        scheme: 'exact',
+        network: SOLANA_CAIP2,
+        amount: '50000',
+        asset: 'So11111111111111111111111111111111111111112',
+        payTo: 'GFJi5pZX5TDsSh8bZM2wo4WaCYabzZw16G17VqiSNGnh',
+        maxTimeoutSeconds: 300,
+        extra: { decimals: 6 },
+      },
+      {
+        scheme: 'exact',
+        network: SOLANA_CAIP2,
+        amount: '50000',
+        asset: SOLANA_USDC_MINT,
+        payTo: 'GFJi5pZX5TDsSh8bZM2wo4WaCYabzZw16G17VqiSNGnh',
+        maxTimeoutSeconds: 300,
+      },
+    ],
+  });
+  const res = auditPaymentRequiredHeader(mixed, { httpStatus: 402 });
+  assert.equal(res.summary.priceUsd, 0.05);
+  const check = res.checks.find((c) => c.id === 'agent_auto_approve_bounds');
+  assert.equal(check?.status, 'PASS');
+  assert.match(check?.detail || '', /\$0\.05 \(1 of 2 offers priced\)/);
+});
+
+test('uses accurate skipped-price message when only a non-stablecoin 6-decimal token is offered (Issue #1)', () => {
+  const tokenOnly = makeValidChallenge({
+    accepts: [
+      {
+        scheme: 'exact',
+        network: SOLANA_CAIP2,
+        amount: '50000',
+        asset: 'So11111111111111111111111111111111111111112',
+        payTo: 'GFJi5pZX5TDsSh8bZM2wo4WaCYabzZw16G17VqiSNGnh',
+        maxTimeoutSeconds: 300,
+        extra: { decimals: 6 },
+      },
+    ],
+  });
+  const res = auditPaymentRequiredHeader(tokenOnly, { httpStatus: 402 });
+  assert.equal(res.summary.priceUsd, null);
+  const check = res.checks.find((c) => c.id === 'agent_auto_approve_bounds');
+  assert.equal(check?.status, 'PASS');
+  assert.match(check?.detail || '', /No recognized USDC\/USDT price, dollar check skipped/);
+  assert.doesNotMatch(check?.detail || '', /Non-6-decimal/);
+});

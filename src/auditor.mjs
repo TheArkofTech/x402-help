@@ -285,6 +285,7 @@ export function auditPaymentRequiredHeader(
   const badOffers = [];
   const eip712Issues = [];
   let maxUsd6DecAtomic = 0;
+  let pricedUsdOfferCount = 0;
   let maxTimeout = 0;
 
   for (const offer of accepts) {
@@ -297,6 +298,7 @@ export function auditPaymentRequiredHeader(
 
     if (Number.isFinite(amtNum) && amtNum > 0 && isCanonical6DecStablecoin(netId, asset)) {
       maxUsd6DecAtomic = Math.max(maxUsd6DecAtomic, amtNum);
+      pricedUsdOfferCount += 1;
     }
     const timeout = Number(offer?.maxTimeoutSeconds || 0);
     if (Number.isFinite(timeout)) maxTimeout = Math.max(maxTimeout, timeout);
@@ -384,10 +386,13 @@ export function auditPaymentRequiredHeader(
   const priceUsd = hasUsd6DecPrice ? Number((maxUsd6DecAtomic / 1e6).toFixed(6)) : null;
   const priceOk = hasUsd6DecPrice ? maxUsd6DecAtomic <= 50_000 : true;
   const timeoutOk = maxTimeout > 0 && maxTimeout <= 300;
+  const mixedPriceCue = hasUsd6DecPrice && pricedUsdOfferCount < accepts.length
+    ? ` (${pricedUsdOfferCount} of ${accepts.length} offers priced)`
+    : '';
   if (priceOk && timeoutOk) {
     const priceDetail = hasUsd6DecPrice
-      ? `Offer $${priceUsd} (<= $0.05 auto-approve band)`
-      : 'Non-6-decimal asset pricing (skipped $0.05 USDC/USDT auto-approve band)';
+      ? `Offer $${priceUsd}${mixedPriceCue} (<= $0.05 auto-approve band)`
+      : 'No recognized USDC/USDT price, dollar check skipped';
     checks.push({
       id: 'agent_auto_approve_bounds',
       status: 'PASS',
@@ -395,7 +400,7 @@ export function auditPaymentRequiredHeader(
     });
   } else {
     const notes = [];
-    if (!priceOk) notes.push(`offer $${priceUsd} exceeds typical $0.05 autonomous agent auto-approve ceiling`);
+    if (!priceOk) notes.push(`offer $${priceUsd}${mixedPriceCue} exceeds typical $0.05 autonomous agent auto-approve ceiling`);
     if (!timeoutOk) notes.push(`maxTimeoutSeconds=${maxTimeout} outside 1..300s recommended window`);
     checks.push({ id: 'agent_auto_approve_bounds', status: 'WARN', detail: notes.join('; ') });
     if (!timeoutOk) fixes.push('Set maxTimeoutSeconds between 60 and 300 seconds.');
