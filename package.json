@@ -4,11 +4,23 @@
   "description": "Standalone zero-dependency CLI and library for auditing x402 v2 PAYMENT-REQUIRED headers, CAIP-2 dual-chain offers, 8,190-byte limits, and rendering local SVG compliance badges.",
   "type": "module",
   "license": "MIT",
+  "author": "DeFi402 <support@defi402.xyz> (https://defi402.xyz)",
   "homepage": "https://x402.help",
+  "bugs": {
+    "url": "https://github.com/TheArkofTech/x402-help/issues",
+    "email": "support@x402.help"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/TheArkofTech/x402-help.git"
   },
+  "files": [
+    "bin/",
+    "src/",
+    "assets/",
+    "README.md",
+    "LICENSE"
+  ],
   "bin": {
     "x402-help": "./bin/x402-help.mjs"
   },

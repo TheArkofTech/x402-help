@@ -1,8 +1,15 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/TheArkofTech/x402-help/main/assets/x402help-banner.svg" alt="x402-help — Zero-dependency x402 v2 compliance auditor and live SVG badge CLI" width="100%" />
+</p>
+
 # x402.help CLI & Compliance Auditor
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-4f46e5.svg)](./LICENSE)
+[![x402 v2 Reference Grade](https://x402.help/badge?url=https%3A%2F%2Fapi.defi402.xyz%2Fdefi%2Fpretrade-gate)](https://x402.help/leaderboard)
 
 Standalone, zero-dependency Node.js CLI and ESM library for auditing **x402 v2** `PAYMENT-REQUIRED` headers, checking CAIP-2 dual-chain offers, catching production wire-size and EIP-712 bugs, and rendering local SVG compliance badges.
 
-Interactive web decoder, troubleshooting recipes, and live README badge generator: **[https://x402.help](https://x402.help)**
+Interactive web decoder, live Top-20 compliance leaderboard, free JSON grader (`GET /grade`), MCP connector (`https://x402.help/mcp`), and live README badge generator: **[https://x402.help](https://x402.help)**
 
 ## What It Checks
 
