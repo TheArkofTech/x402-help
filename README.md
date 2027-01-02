@@ -5,11 +5,20 @@
 # x402.help CLI & Compliance Auditor
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-4f46e5.svg)](./LICENSE)
-[![x402 v2 Reference Grade](https://x402.help/badge?url=https%3A%2F%2Fapi.defi402.xyz%2Fdefi%2Fpretrade-gate)](https://x402.help/leaderboard)
+[![x402 v2 Reference Grade](https://x402.help/badge?url=https%3A%2F%2Fapi.defi402.xyz%2Fdefi%2Fpretrade-gate)](https://x402.help/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=x402-help)
 
 Standalone, zero-dependency Node.js CLI and ESM library for auditing **x402 v2** `PAYMENT-REQUIRED` headers, checking CAIP-2 dual-chain offers, catching production wire-size and EIP-712 bugs, and rendering local SVG compliance badges.
 
-Interactive web decoder, live Top-20 compliance leaderboard, free JSON grader (`GET /grade`), MCP connector (`https://x402.help/mcp`), and live README badge generator: **[https://x402.help](https://x402.help)**
+Interactive web decoder, free JSON grader (`GET /grade`), live **[MCP Auditor (`/mcp-audit`)](https://x402.help/mcp-audit?utm_source=github&utm_medium=readme&utm_campaign=x402-help)**, **[Compliance Leaderboard (`/leaderboard` — 17 indexed endpoints & Grade-A SVG badge)](https://x402.help/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=x402-help)**, **[Experts & Bounties (`/experts` — $25/$75/$199 Bounties & $49/mo Featured Provider)](https://x402.help/experts?utm_source=github&utm_medium=readme&utm_campaign=x402-help)**, and 6-tool MCP connector (`https://x402.help/mcp`): **[https://x402.help](https://x402.help/?utm_source=github&utm_medium=readme&utm_campaign=x402-help)**
+
+## Hosted Platform, Bounties & Instant Checkout (No Wallet Needed)
+
+Upgrade from local auditing to full remediation, automated server scaffolds, or verified expert fixes — pay with **Apple Pay / Debit Card (No Wallet Needed, $2–$7,500 via Coinbase Onramp)** or 1-click **Base / Solana USDC** (promo `LAUNCH25` -25%):
+
+- **[MCP Server Auditor (`/mcp-audit`)](https://x402.help/mcp-audit?utm_source=github&utm_medium=readme&utm_campaign=x402-help)** — Free live TDQS, context token-bloat, OAuth 2.1, and security audit for any public HTTPS Streamable HTTP MCP server.
+- **[x402 v2 Compliance Leaderboard (`/leaderboard`)](https://x402.help/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=x402-help)** — **17 indexed** mainnet endpoints graded A–F with wire-size benchmarks and instant embeddable **Grade-A SVG badges**.
+- **[x402 & MCP Experts Marketplace (`/experts`)](https://x402.help/experts?utm_source=github&utm_medium=readme&utm_campaign=x402-help)** — Post verified remediation bounties ([`$25` Quick Fix](https://x402.help/checkout/bounty-25?utm_source=github&utm_medium=readme&utm_campaign=x402-help), [`$75` Deep Rescue](https://x402.help/checkout/bounty-75?utm_source=github&utm_medium=readme&utm_campaign=x402-help), [`$199` Full Expert Audit](https://x402.help/checkout/expert-audit-199?utm_source=github&utm_medium=readme&utm_campaign=x402-help)) or claim a [`$49/mo` Featured Provider](https://x402.help/checkout/featured-49?utm_source=github&utm_medium=readme&utm_campaign=x402-help) leaderboard slot — **Apple Pay / Debit Card (No Wallet Needed)** or Base/Solana USDC.
+- **[Production Starter Kit (`$29`)](https://x402.help/checkout/kit?utm_source=github&utm_medium=readme&utm_campaign=x402-help) & [Agent Hub (`$19/mo`)](https://x402.help/checkout/hub?utm_source=github&utm_medium=readme&utm_campaign=x402-help)** — Drop-in Grade-A (100/100) dual-chain x402 v2 scaffolds and programmatic compliance APIs via **Apple Pay / Debit Card** or Base/Solana USDC.
 
 ## What It Checks
 

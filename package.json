@@ -1,11 +1,11 @@
 {
   "name": "x402-help",
   "version": "1.0.1",
-  "description": "Standalone zero-dependency CLI and library for auditing x402 v2 PAYMENT-REQUIRED headers, CAIP-2 dual-chain offers, 8,190-byte limits, and rendering local SVG compliance badges.",
+  "description": "Standalone zero-dependency CLI and library for auditing x402 v2 PAYMENT-REQUIRED headers, CAIP-2 dual-chain offers, 8,190-byte limits, and rendering Grade-A SVG compliance badges. Companion to x402.help (/mcp-audit, /leaderboard, /experts — Apple Pay / Debit Card & Base/Solana USDC).",
   "type": "module",
   "license": "MIT",
   "author": "DeFi402 <support@defi402.xyz> (https://defi402.xyz)",
-  "homepage": "https://x402.help",
+  "homepage": "https://x402.help/?utm_source=github&utm_medium=readme&utm_campaign=x402-help",
   "bugs": {
     "url": "https://github.com/TheArkofTech/x402-help/issues",
     "email": "support@x402.help"
